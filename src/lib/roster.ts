@@ -86,10 +86,10 @@ export function currentRosterMonth(today: string): string {
 
 export interface DayFlags { attended?: boolean; leave?: boolean; balanceLeave?: boolean; mission?: boolean; penalty?: boolean }
 
-/** Priority: W, then M, then H (HB when only a balance leave covers the day), then P for unauthorized-absence penalties, otherwise X. Future days stay empty. */
+/** Display priority: M, then W, then H (HB when only a balance leave covers the day), then P, otherwise X. Work-day and allowance calculations are independent. */
 export function rosterCode(flags: DayFlags | undefined, day: string, today: string): RosterCode {
-  if (flags?.attended) return 'W';
   if (flags?.mission) return 'M';
+  if (flags?.attended) return 'W';
   if (flags?.leave) return 'H';
   if (flags?.balanceLeave) return 'HB';
   if (day > today) return '';

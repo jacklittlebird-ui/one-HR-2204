@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Roster mission display: M takes priority over W in the shared display helper, including summaries and exports; other code priorities and attendance/allowance calculations unchanged. All 33 roster/overnight/monthly/privacy tests passed; build OK; signed-in November Sharm roster confirmed emp0068 shows M on 25 November. Actual employee-portal session and export downloads were not exercised.
 - [x] تصدير جدول سيارات المحطات إلى Excel وPDF والطباعة حسب الفلاتر: تحقق التنزيل ومحتوى 25 عمودًا لإكسيل (18 سيارة والفلتر)، وPDF صفحة واضحة للسيارة المفلترة، واستدعاء الطباعة وتعطيل الأزرار بلا نتائج، بحساب اختبار أُزيلت صلاحيته المؤقتة.
 - [x] جدول تفاصيل سيارات المحطات داخل إدارة السيارات: تحقق عرض 18 سيارة والبحث وفلتر الإسكندرية واستمراره بعد إعادة الفتح وبطاقات الهاتف بحساب اختبار مؤقت؛ البناء سليم، دون تغيير بيانات السيارات.
 - [x] التصاريح: إظهار النشطين وتحت التعيين في جميع قوائم الاختيار ونموذجي الطباعة؛ نجحت 10 اختبارات، والتحقق بحساب المستخدم في قطاع الأمن وأمن المواني وهيئة الميناء والنموذجين، والبناء سليم. لم تُعدل بيانات تصاريح محفوظة.

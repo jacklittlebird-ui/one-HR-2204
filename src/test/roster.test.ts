@@ -22,8 +22,17 @@ describe('roster period', () => {
 
 describe('roster codes', () => {
   const today = '2026-10-20';
-  it('attendance beats mission and leave', () => {
-    expect(rosterCode({ mission: true, leave: true, attended: true }, '2026-10-01', today)).toBe('W');
+  it('mission beats attendance and leave, including mission-generated attendance', () => {
+    expect(rosterCode({ mission: true, attended: true }, '2026-11-25', '2026-12-20')).toBe('M');
+    expect(rosterCode({ mission: true, leave: true, attended: true }, '2026-10-01', today)).toBe('M');
+  });
+  it('attendance still beats leave when no mission covers the day', () => {
+    expect(rosterCode({ leave: true, attended: true }, '2026-10-01', today)).toBe('W');
+    expect(rosterCode({ balanceLeave: true, attended: true }, '2026-10-01', today)).toBe('W');
+  });
+  it('counts overlapping mission and attendance only as M in roster summaries', () => {
+    const codes = [rosterCode({ mission: true, attended: true }, '2026-11-25', '2026-12-20'), rosterCode({ attended: true }, '2026-11-24', '2026-12-20')];
+    expect(rosterTotals(codes)).toEqual({ W: 1, H: 0, HB: 0, M: 1, P: 0, X: 0 });
   });
   it('mission beats leave', () => {
     expect(rosterCode({ leave: true, mission: true }, '2026-10-01', today)).toBe('M');
