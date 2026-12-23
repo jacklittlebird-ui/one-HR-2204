@@ -30,7 +30,8 @@ export const JobInfoTab = ({ employee, onUpdate, readOnly }: JobInfoTabProps) =>
     });
   }, []);
 
-  const [formData, setFormData] = useState({
+  // Read untouched fields from the latest employee, including late full-data loads.
+  const savedFormData = {
     stationLocation: employee.stationId || employee.stationLocation || '',
     departmentId: employee.departmentId || '',
     jobTitleAr: employee.jobTitleAr || employee.jobTitle || '',
@@ -47,10 +48,22 @@ export const JobInfoTab = ({ employee, onUpdate, readOnly }: JobInfoTabProps) =>
     socialInsuranceClosed: employee.socialInsuranceClosed || false,
     socialInsuranceClosedDate: employee.socialInsuranceClosedDate || '',
     documentsOriginalsReceived: employee.documentsOriginalsReceived || false,
+  };
+
+  const [draft, setDraft] = useState<{ employeeId: string; fields: Partial<typeof savedFormData> }>({
+    employeeId: employee.id,
+    fields: {},
   });
+  useEffect(() => {
+    setDraft({ employeeId: employee.id, fields: {} });
+  }, [employee.id]);
+  const formData = { ...savedFormData, ...(draft.employeeId === employee.id ? draft.fields : {}) };
 
   const updateField = (field: string, value: string | boolean) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+    setDraft(prev => ({
+      employeeId: employee.id,
+      fields: { ...(prev.employeeId === employee.id ? prev.fields : {}), [field]: value },
+    }));
     onUpdate?.({ [field]: value } as Partial<Employee>);
   };
 
@@ -175,8 +188,8 @@ export const JobInfoTab = ({ employee, onUpdate, readOnly }: JobInfoTabProps) =>
           <Label htmlFor="socialInsuranceClosed">{isRTL ? 'تم اغلاق التأمين الإجتماعي' : 'Social Insurance Closed'}</Label>
         </div>
         <div className="space-y-2">
-          <Label className={cn(isRTL && "text-right block")}>{isRTL ? 'تاريخ اغلاق التأمينات' : 'Insurance Closure Date'}</Label>
-          <Input type="date" value={formData.socialInsuranceClosedDate} onChange={e => updateField('socialInsuranceClosedDate', e.target.value)} className={cn(isRTL && "text-right")} disabled={readOnly} />
+          <Label htmlFor="socialInsuranceClosedDate" className={cn(isRTL && "text-right block")}>{isRTL ? 'تاريخ اغلاق التأمينات' : 'Insurance Closure Date'}</Label>
+          <Input id="socialInsuranceClosedDate" type="date" value={formData.socialInsuranceClosedDate} onChange={e => updateField('socialInsuranceClosedDate', e.target.value)} className={cn(isRTL && "text-right")} disabled={readOnly} />
         </div>
         <div className="flex items-center gap-2">
           <Checkbox id="documentsOriginalsReceived" checked={formData.documentsOriginalsReceived as boolean} onCheckedChange={v => updateField('documentsOriginalsReceived', !!v)} disabled={readOnly} />
