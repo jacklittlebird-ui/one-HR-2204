@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { bonusTransferOf, bonusTransferSheet, fetchCompleteBonusRecords, type TransferEmployee } from '@/lib/bonusTransfers';
 const employee: TransferEmployee = { id: 'one', employee_code: 'emp0015', salary_bank: 'nbe', nbe_account_active: true, credit_account_active: false, nbe_account_number: null, bank_account_number: 'old-credit', bank_id_number: 'card' };
 describe('bonus transfer salary-compatible groups', () => {
+  it('all export includes all four transfer methods and their matching accounts', () => {
+    const rows = [employee, { ...employee, nbe_account_number: '123' }, { ...employee, salary_bank: 'credit_agricole', credit_account_active: true }, { ...employee, salary_bank: 'cash' }].map((e, i) => ({ employee: e, code: e.employee_code, name: 'موظف', amount: (i + 1) * 25 }));
+    expect(bonusTransferSheet('all', rows, true).slice(1)).toEqual([
+      ['emp0015', 'موظف', 'البنك الأهلي كارت مرتبات', 25, '', 'card'],
+      ['emp0015', 'موظف', 'البنك الأهلي تحويل لرقم حساب', 50, '123', 'card'],
+      ['emp0015', 'موظف', 'كريدي أجريكول', 75, 'old-credit', 'card'],
+      ['emp0015', 'موظف', 'نقدي', 100, '', ''],
+    ]);
+  });
   it('reads all rows even when the server returns shorter pages', async () => {
     const rows = Array.from({ length: 1100 }, (_, i) => i);
     expect(await fetchCompleteBonusRecords(async from => ({ data: rows.slice(from, from + 200), error: null }))).toEqual(rows);

@@ -10,6 +10,7 @@ import { useReportExport } from '@/hooks/useReportExport';
 interface Props {
   transfer: { tab: BonusTransferTab; setTab: (tab: BonusTransferTab) => void; entries: BonusTransferRow[]; selected: BonusTransferRow[]; ready: boolean; loading: boolean; error: boolean; missing: number };
   fileName: string;
+  includeAll?: boolean;
 }
 export const exportBonusTransfer = async (tab: BonusTransferTab, rows: BonusTransferRow[], ar: boolean, filename: string) => {
   if (!rows.length) return;
@@ -17,7 +18,7 @@ export const exportBonusTransfer = async (tab: BonusTransferTab, rows: BonusTran
   XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(bonusTransferSheet(tab, rows, ar)), tab === 'totals' ? 'Totals' : 'Sheet1');
   await writeXlsxRtl(wb, `${filename}_${tab}.xlsx`);
 };
-export function BonusTransferPanel({ transfer: t, fileName }: Props) {
+export function BonusTransferPanel({ transfer: t, fileName, includeAll = false }: Props) {
   const { language, isRTL } = useLanguage();
   const ar = language === 'ar';
   const labels = bonusTransferLabels(ar);
@@ -30,6 +31,7 @@ export function BonusTransferPanel({ transfer: t, fileName }: Props) {
   return <div className="space-y-3" dir={isRTL ? 'rtl' : 'ltr'}>
     <Tabs value={t.tab} onValueChange={v => t.setTab(v as BonusTransferTab)}>
       <TabsList className="h-auto flex flex-wrap justify-start gap-1">
+        {includeAll && <TabsTrigger value="all" className="whitespace-pre-wrap text-start">{labels.all}</TabsTrigger>}
         {[...BONUS_TRANSFER_KEYS, 'totals' as const].map(key => <TabsTrigger key={key} value={key} className="whitespace-pre-wrap text-start">{labels[key]}</TabsTrigger>)}
       </TabsList>
     </Tabs>

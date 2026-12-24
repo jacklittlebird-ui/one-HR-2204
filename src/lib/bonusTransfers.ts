@@ -2,7 +2,7 @@ import { stripEmpPrefix, transferBankOf } from '@/lib/salaryBank';
 
 export const BONUS_TRANSFER_KEYS = ['nbe_card', 'nbe_account', 'credit_agricole', 'cash'] as const;
 export type BonusTransferKey = typeof BONUS_TRANSFER_KEYS[number];
-export type BonusTransferTab = BonusTransferKey | 'totals';
+export type BonusTransferTab = BonusTransferKey | 'totals' | 'all';
 export interface TransferEmployee {
   id: string;
   employee_code: string;
@@ -14,6 +14,7 @@ export interface TransferEmployee {
   bank_id_number: string | null;
 }
 export const bonusTransferLabels = (ar: boolean): Record<BonusTransferTab, string> => ({
+  all: ar ? 'الجميع' : 'All',
   nbe_card: ar ? 'البنك الأهلي كارت مرتبات' : 'NBE Payroll Card',
   nbe_account: ar ? 'البنك الأهلي تحويل لرقم حساب' : 'NBE Account Transfer',
   credit_agricole: ar ? 'كريدي أجريكول' : 'Crédit Agricole',
@@ -47,6 +48,14 @@ export async function fetchCompleteBonusRecords<T>(fetchPage: (from: number, to:
 }
 export function bonusTransferSheet(tab: BonusTransferTab, rows: BonusTransferRow[], ar: boolean): (string | number | null)[][] {
   const labels = bonusTransferLabels(ar);
+  if (tab === 'all') return [
+    [ar ? 'كود الموظف' : 'Employee ID', ar ? 'اسم الموظف' : 'Employee Name', ar ? 'طريقة التحويل' : 'Transfer Method', ar ? 'المبلغ' : 'Amount', ar ? 'رقم الحساب البنكي' : 'Account Number', ar ? 'رقم الـ ID البنكي' : 'Bank ID'],
+    ...rows.map(r => {
+      const key = r.employee ? bonusTransferOf(r.employee) : undefined;
+      const account = key === 'nbe_account' ? r.employee?.nbe_account_number?.trim() || '' : key === 'credit_agricole' ? r.employee?.bank_account_number || '' : '';
+      return [r.code, r.name, key ? labels[key] : '', Number(r.amount), account, key && key !== 'cash' ? r.employee?.bank_id_number || '' : ''];
+    }),
+  ];
   if (tab === 'totals') return [
     [ar ? 'البنك' : 'Bank', ar ? 'عدد الموظفين' : 'Employees', ar ? 'الإجمالي' : 'Total'],
     ...BONUS_TRANSFER_KEYS.map(key => {

@@ -14,11 +14,11 @@ interface TransferRecord {
   employeeName?: string;
   amount: number;
 }
-export function useBonusTransfers<T extends TransferRecord>(records: T[], scope: string) {
+export function useBonusTransfers<T extends TransferRecord>(records: T[], scope: string, includeAll = false) {
   const { user, isAuthenticated } = useAuth();
   const [params, setParams] = useSearchParams();
   const value = params.get(`${scope}_transfer`);
-  const tab: BonusTransferTab = value === 'totals' || BONUS_TRANSFER_KEYS.includes(value as any) ? value as BonusTransferTab : 'nbe_card';
+  const tab: BonusTransferTab = value === 'totals' || (includeAll && value === 'all') || BONUS_TRANSFER_KEYS.includes(value as any) ? value as BonusTransferTab : 'nbe_card';
   const setTab = (next: BonusTransferTab) => setParams(previous => {
     const updated = new URLSearchParams(previous);
     updated.set(`${scope}_transfer`, next);
@@ -42,7 +42,7 @@ export function useBonusTransfers<T extends TransferRecord>(records: T[], scope:
       return { record, employee, code, name: record.employee_name || record.employeeName || '', amount: Number(record.amount) };
     });
   }, [records, bankData.data]);
-  const selected = tab === 'totals' ? entries : entries.filter(e => e.employee && bonusTransferOf(e.employee) === tab);
+  const selected = tab === 'totals' || tab === 'all' ? entries : entries.filter(e => e.employee && bonusTransferOf(e.employee) === tab);
   // Presentation only: never replace the underlying rows used by save handlers.
   const displayedRecords = selected.map(e => {
     if (!e.employee) return e.record;

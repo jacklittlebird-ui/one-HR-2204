@@ -507,7 +507,7 @@ export const PerformanceBonuses = () => {
     });
   }, [rows, searchText, filterStation, filterDepartment, filterLevel]);
 
-  const transfers = useBonusTransfers(filteredBySearch, 'performance');
+  const transfers = useBonusTransfers(filteredBySearch, 'performance', true);
   const filteredRecords = transfers.records;
 
   const hasActiveFilters = searchText || filterStation !== 'all' || filterDepartment !== 'all' || filterLevel !== 'all';
@@ -925,7 +925,7 @@ export const PerformanceBonuses = () => {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <BonusTransferPanel transfer={transfers} fileName={`perf_bonus_${quarter}_${year}`} />
+          <BonusTransferPanel transfer={transfers} fileName={`perf_bonus_${quarter}_${year}`} includeAll />
           {transfers.tab === 'totals' ? null : loading ? (
             <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
           ) : rows.length === 0 ? (
