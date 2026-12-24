@@ -929,8 +929,6 @@ const EDIT_FIELDS: { key: keyof EmployeeLite; ar: string; en: string; type?: 'da
   { key: 'issuing_authority', ar: 'جهة الإصدار', en: 'Issuing Authority' },
   { key: 'permit_name_ar', ar: 'المسمى في التصريح (ع)', en: 'Permit Title (AR)' },
   { key: 'permit_name_en', ar: 'المسمى في التصريح (إن)', en: 'Permit Title (EN)' },
-  { key: 'job_title_ar', ar: 'المسمى الوظيفي (ع)', en: 'Job Title (AR)' },
-  { key: 'job_title_en', ar: 'المسمى الوظيفي (إن)', en: 'Job Title (EN)' },
   { key: 'governorate', ar: 'المحافظة', en: 'Governorate' },
   { key: 'city', ar: 'المدينة', en: 'City' },
   { key: 'address', ar: 'العنوان', en: 'Address' },
