@@ -1,3 +1,6 @@
+import { useBonusTransfers } from '@/hooks/useBonusTransfers';
+import { fetchCompleteBonusRecords } from '@/lib/bonusTransfers';
+import { BonusTransferPanel } from './BonusTransferPanel';
 import { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { supabase } from '@/integrations/supabase/client';
@@ -83,7 +86,6 @@ export const EidBonuses = () => {
   const [filterStation, setFilterStation] = useState('all');
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [filterLevel, setFilterLevel] = useState('all');
-  const [filterBank, setFilterBank] = useState('all');
 
   useEffect(() => {
     loadExistingRecords();
@@ -91,14 +93,15 @@ export const EidBonuses = () => {
 
   const loadExistingRecords = async () => {
     setLoadingRecords(true);
-    const { data, error } = await supabase
+    try {
+    const data = await fetchCompleteBonusRecords((from, to) => supabase
       .from('eid_bonuses')
       .select('*, employees:employee_id (name_ar, name_en)')
       .eq('bonus_number', parseInt(bonusNumber))
       .eq('year', currentYear)
-      .order('employee_code');
+      .order('employee_code').order('id').range(from, to));
     
-    if (!error && data) {
+    if (data) {
       setRecords(data.map(r => {
         const emp = r.employees as any;
         return {
@@ -123,17 +126,19 @@ export const EidBonuses = () => {
         };
       }));
     }
-    setLoadingRecords(false);
+    } catch {
+      setRecords([]);
+      toast.error(ar ? 'فشل تحميل سجل العيديات بالكامل' : 'Failed to load the complete Eid bonus records');
+    } finally { setLoadingRecords(false); }
   };
 
   // Unique filter options from records
   const stations = useMemo(() => [...new Set(records.map(r => r.station_name).filter(Boolean))].sort(), [records]);
   const departments = useMemo(() => [...new Set(records.map(r => r.department_name).filter(Boolean))].sort(), [records]);
   const levels = useMemo(() => [...new Set(records.map(r => r.job_level).filter(Boolean))].sort(), [records]);
-  const banks = useMemo(() => [...new Set(records.map(r => r.bank_name).filter(Boolean))].sort(), [records]);
 
   // Filtered records
-  const filteredRecords = useMemo(() => {
+  const filteredBySearch = useMemo(() => {
     const filtered = records.filter(r => {
       if (searchText) {
         const s = searchText.toLowerCase();
@@ -142,7 +147,6 @@ export const EidBonuses = () => {
       if (filterStation !== 'all' && r.station_name !== filterStation) return false;
       if (filterDepartment !== 'all' && r.department_name !== filterDepartment) return false;
       if (filterLevel !== 'all' && r.job_level !== filterLevel) return false;
-      if (filterBank !== 'all' && r.bank_name !== filterBank) return false;
       return true;
     });
     // Sort ascending by station then by employee name
@@ -152,16 +156,18 @@ export const EidBonuses = () => {
       return (a.employee_name || '').localeCompare(b.employee_name || '', 'ar');
     });
     return filtered;
-  }, [records, searchText, filterStation, filterDepartment, filterLevel, filterBank]);
+  }, [records, searchText, filterStation, filterDepartment, filterLevel]);
 
-  const hasActiveFilters = searchText || filterStation !== 'all' || filterDepartment !== 'all' || filterLevel !== 'all' || filterBank !== 'all';
+  const transfers = useBonusTransfers(filteredBySearch, 'eid');
+  const filteredRecords = transfers.records;
+
+  const hasActiveFilters = searchText || filterStation !== 'all' || filterDepartment !== 'all' || filterLevel !== 'all';
 
   const clearFilters = () => {
     setSearchText('');
     setFilterStation('all');
     setFilterDepartment('all');
     setFilterLevel('all');
-    setFilterBank('all');
   };
 
   const handleRun = async () => {
@@ -481,17 +487,17 @@ export const EidBonuses = () => {
                 <Badge variant="secondary">{filteredRecords.length}{records.length !== filteredRecords.length ? ` / ${records.length}` : ''}</Badge>
               </CardTitle>
               {/* Export buttons */}
-              {records.length > 0 && (
+              {records.length > 0 && transfers.tab !== 'totals' && (
                 <div className={cn("flex items-center gap-2", isRTL && "flex-row-reverse")}>
-                  <Button variant="outline" size="sm" onClick={handlePrintReport} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={handlePrintReport} disabled={!transfers.ready || !transfers.selected.length} className="gap-1.5">
                     <Printer className="w-4 h-4" />
                     {ar ? 'طباعة' : 'Print'}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!transfers.ready || !transfers.selected.length} className="gap-1.5">
                     <FileText className="w-4 h-4" />
                     {ar ? 'معاينة PDF' : 'Preview PDF'}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={handleExportExcel} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={handleExportExcel} disabled={!transfers.ready || !transfers.selected.length} className="gap-1.5">
                     <FileSpreadsheet className="w-4 h-4" />
                     Excel
                   </Button>
@@ -551,17 +557,6 @@ export const EidBonuses = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                {/* Bank */}
-                <div className="space-y-1 min-w-[150px]">
-                  <Label className="text-xs text-muted-foreground">{ar ? 'البنك' : 'Bank'}</Label>
-                  <Select value={filterBank} onValueChange={setFilterBank}>
-                    <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{ar ? 'الكل' : 'All'}</SelectItem>
-                      {banks.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
                 {/* Clear */}
                 {hasActiveFilters && (
                   <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9 gap-1 text-destructive">
@@ -573,8 +568,9 @@ export const EidBonuses = () => {
             )}
           </div>
         </CardHeader>
-        <CardContent>
-          {loadingRecords ? (
+        <CardContent className="space-y-4">
+          <BonusTransferPanel transfer={transfers} fileName={`eid_bonus_${bonusNumber}_${currentYear}`} />
+          {transfers.tab === 'totals' ? null : loadingRecords ? (
             <div className="flex justify-center py-10">
               <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
             </div>

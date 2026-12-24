@@ -1,3 +1,6 @@
+import { useBonusTransfers } from '@/hooks/useBonusTransfers';
+import { fetchCompleteBonusRecords } from '@/lib/bonusTransfers';
+import { BonusTransferPanel } from './BonusTransferPanel';
 import { useRef, useState, useEffect, useCallback } from 'react';
 import * as XLSX from 'xlsx';
 import { writeXlsxRtl } from '@/lib/xlsxRtl';
@@ -54,18 +57,16 @@ export const NonRecurringBonuses = () => {
 
   const loadHistory = useCallback(async () => {
     setLoadingHistory(true);
-    const { data, error } = await supabase
+    try {
+    const data = await fetchCompleteBonusRecords((from, to) => supabase
       .from('non_recurring_bonuses')
       .select('*')
-      .order('created_at', { ascending: false })
-      .limit(2000);
-    if (error) {
-      console.error(error);
-      toast.error(isRTL ? 'فشل تحميل السجلات' : 'Failed to load records');
-    } else {
+      .order('created_at', { ascending: false }).order('id').range(from, to));
       setHistory((data || []) as SavedRecord[]);
-    }
-    setLoadingHistory(false);
+    } catch (error) {
+      setHistory([]);
+      toast.error(isRTL ? 'فشل تحميل السجلات' : 'Failed to load records');
+    } finally { setLoadingHistory(false); }
   }, [isRTL]);
 
   useEffect(() => { loadHistory(); }, [loadHistory]);
@@ -196,10 +197,13 @@ export const NonRecurringBonuses = () => {
     void writeXlsxRtl(wb, filename);
   };
 
-  const total = rows.reduce((s, r) => s + r.amount, 0);
+  const previewTransfers = useBonusTransfers(rows, 'nonrecurring');
+  const historyTransfers = useBonusTransfers(history, 'nonrecurring');
+  const visibleRows = previewTransfers.records;
+  const total = visibleRows.reduce((s, r) => s + r.amount, 0);
 
   // Group history by batch
-  const batches = history.reduce<Record<string, SavedRecord[]>>((acc, r) => {
+  const batches = historyTransfers.records.reduce<Record<string, SavedRecord[]>>((acc, r) => {
     (acc[r.batch_id] = acc[r.batch_id] || []).push(r);
     return acc;
   }, {});
@@ -254,7 +258,7 @@ export const NonRecurringBonuses = () => {
                       {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
                       {isRTL ? 'حفظ السجلات' : 'Save Records'}
                     </Button>
-                    <Button variant="outline" onClick={() => exportResult(rows, `non_recurring_bonuses_${new Date().toISOString().slice(0, 10)}.xlsx`)}>
+                    <Button variant="outline" disabled={!previewTransfers.ready || !visibleRows.length || previewTransfers.tab === 'totals'} onClick={() => exportResult(visibleRows, `non_recurring_bonuses_${new Date().toISOString().slice(0, 10)}.xlsx`)}>
                       <FileSpreadsheet className="w-4 h-4 mr-2" />
                       {isRTL ? 'تصدير Excel' : 'Export Excel'}
                     </Button>
@@ -277,14 +281,15 @@ export const NonRecurringBonuses = () => {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center justify-between">
-                  <span>{isRTL ? 'المعاينة' : 'Preview'} ({rows.length})</span>
+                  <span>{isRTL ? 'المعاينة' : 'Preview'} ({visibleRows.length})</span>
                   <span className="text-primary">
                     {isRTL ? 'الإجمالي:' : 'Total:'} {total.toLocaleString()}
                   </span>
                 </CardTitle>
               </CardHeader>
-              <CardContent>
-                <div className="border rounded-lg overflow-x-auto">
+              <CardContent className="space-y-4">
+                <BonusTransferPanel transfer={previewTransfers} fileName={`non_recurring_bonuses_${bonusMonth}`} />
+                {previewTransfers.tab !== 'totals' && <div className="border rounded-lg overflow-x-auto">
                   <Table>
                     <TableHeader>
                       <TableRow>
@@ -296,7 +301,7 @@ export const NonRecurringBonuses = () => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {rows.map((r, i) => (
+                      {visibleRows.map((r, i) => (
                         <TableRow key={i} className={!r.found ? 'bg-destructive/10' : ''}>
                           <TableCell className="font-medium">{r.employeeCode}</TableCell>
                           <TableCell>{r.employeeName}</TableCell>
@@ -307,14 +312,15 @@ export const NonRecurringBonuses = () => {
                       ))}
                     </TableBody>
                   </Table>
-                </div>
+                </div>}
               </CardContent>
             </Card>
           )}
         </TabsContent>
 
         <TabsContent value="history" className="space-y-4">
-          {loadingHistory ? (
+          <BonusTransferPanel transfer={historyTransfers} fileName="non_recurring_bonuses_history" />
+          {historyTransfers.tab === 'totals' ? null : loadingHistory ? (
             <div className="flex justify-center p-8"><Loader2 className="w-6 h-6 animate-spin text-primary" /></div>
           ) : batchList.length === 0 ? (
             <Card><CardContent className="p-8 text-center text-muted-foreground">
@@ -338,7 +344,7 @@ export const NonRecurringBonuses = () => {
                         <span className="text-primary font-semibold">
                           {items.length} {isRTL ? 'سجل' : 'records'} • {batchTotal.toLocaleString()}
                         </span>
-                        <Button size="sm" variant="outline" onClick={() => exportResult(items.map(i => ({
+                        <Button size="sm" variant="outline" disabled={!historyTransfers.ready} onClick={() => exportResult(items.map(i => ({
                           employeeCode: i.employee_code,
                           employeeName: i.employee_name || '',
                           amount: Number(i.amount),

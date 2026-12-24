@@ -1,3 +1,6 @@
+import { useBonusTransfers } from '@/hooks/useBonusTransfers';
+import { fetchCompleteBonusRecords } from '@/lib/bonusTransfers';
+import { BonusTransferPanel } from './BonusTransferPanel';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
@@ -103,7 +106,6 @@ export const PerformanceBonuses = () => {
   const [filterStation, setFilterStation] = useState('all');
   const [filterDepartment, setFilterDepartment] = useState('all');
   const [filterLevel, setFilterLevel] = useState('all');
-  const [filterBank, setFilterBank] = useState('all');
 
   const years = useMemo(() => {
     const arr: string[] = [];
@@ -246,10 +248,11 @@ export const PerformanceBonuses = () => {
 
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
+      try {
+      const data = await fetchCompleteBonusRecords((from, to) => supabase
         .from('performance_bonus_records')
         .select('*')
-        .eq('year', year).eq('quarter', quarter);
+        .eq('year', year).eq('quarter', quarter).order('id').range(from, to));
       if (cancelled) return;
       if (data && data.length > 0) {
         setRows(data.map((r: any) => ({
@@ -278,6 +281,12 @@ export const PerformanceBonuses = () => {
         setHasSaved(false);
         // No saved snapshot for this period — auto-calculate from reviews so the table isn't empty.
         handleRun();
+      }
+      } catch {
+        if (!cancelled) {
+          setRows([]);
+          toast.error(ar ? 'فشل تحميل مكافآت التقييم بالكامل' : 'Failed to load the complete evaluation bonuses');
+        }
       }
     })();
     return () => { cancelled = true; };
@@ -479,9 +488,8 @@ export const PerformanceBonuses = () => {
   const stations = useMemo(() => [...new Set(rows.map(r => r.station_name).filter(Boolean))].sort(), [rows]);
   const departments = useMemo(() => [...new Set(rows.map(r => r.department_name).filter(Boolean))].sort(), [rows]);
   const levels = useMemo(() => [...new Set(rows.map(r => r.job_level).filter(Boolean))].sort(), [rows]);
-  const banks = useMemo(() => [...new Set(rows.map(r => r.bank_name).filter(Boolean))].sort(), [rows]);
 
-  const filteredRecords = useMemo(() => {
+  const filteredBySearch = useMemo(() => {
     const filtered = rows.filter(r => {
       if (searchText) {
         const s = searchText.toLowerCase();
@@ -490,7 +498,6 @@ export const PerformanceBonuses = () => {
       if (filterStation !== 'all' && r.station_name !== filterStation) return false;
       if (filterDepartment !== 'all' && r.department_name !== filterDepartment) return false;
       if (filterLevel !== 'all' && r.job_level !== filterLevel) return false;
-      if (filterBank !== 'all' && r.bank_name !== filterBank) return false;
       return true;
     });
     return filtered.sort((a, b) => {
@@ -498,10 +505,13 @@ export const PerformanceBonuses = () => {
       if (stationA !== 0) return stationA;
       return (a.employee_name || '').localeCompare(b.employee_name || '', 'ar');
     });
-  }, [rows, searchText, filterStation, filterDepartment, filterLevel, filterBank]);
+  }, [rows, searchText, filterStation, filterDepartment, filterLevel]);
 
-  const hasActiveFilters = searchText || filterStation !== 'all' || filterDepartment !== 'all' || filterLevel !== 'all' || filterBank !== 'all';
-  const clearFilters = () => { setSearchText(''); setFilterStation('all'); setFilterDepartment('all'); setFilterLevel('all'); setFilterBank('all'); };
+  const transfers = useBonusTransfers(filteredBySearch, 'performance');
+  const filteredRecords = transfers.records;
+
+  const hasActiveFilters = searchText || filterStation !== 'all' || filterDepartment !== 'all' || filterLevel !== 'all';
+  const clearFilters = () => { setSearchText(''); setFilterStation('all'); setFilterDepartment('all'); setFilterLevel('all'); };
 
   const totalAmount = useMemo(() => filteredRecords.reduce((s, r) => s + r.amount, 0), [filteredRecords]);
   const sentCount = useMemo(() => rows.filter(r => r.sent_to_employee).length, [rows]);
@@ -848,15 +858,15 @@ export const PerformanceBonuses = () => {
                 {reportTitle}
                 <Badge variant="secondary">{filteredRecords.length}{rows.length !== filteredRecords.length ? ` / ${rows.length}` : ''}</Badge>
               </CardTitle>
-              {rows.length > 0 && (
+              {rows.length > 0 && transfers.tab !== 'totals' && (
                 <div className={cn("flex items-center gap-2", isRTL && "flex-row-reverse")}>
-                  <Button variant="outline" size="sm" onClick={handlePrintReport} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={handlePrintReport} disabled={!transfers.ready || !transfers.selected.length} className="gap-1.5">
                     <Printer className="w-4 h-4" />{ar ? 'طباعة' : 'Print'}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={handleExportPDF} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={handleExportPDF} disabled={!transfers.ready || !transfers.selected.length} className="gap-1.5">
                     <FileText className="w-4 h-4" />{ar ? 'معاينة PDF' : 'Preview PDF'}
                   </Button>
-                  <Button variant="outline" size="sm" onClick={handleExportExcel} className="gap-1.5">
+                  <Button variant="outline" size="sm" onClick={handleExportExcel} disabled={!transfers.ready || !transfers.selected.length} className="gap-1.5">
                     <FileSpreadsheet className="w-4 h-4" />Excel
                   </Button>
                   <Badge variant="outline" className="text-sm px-3 py-1">
@@ -905,16 +915,6 @@ export const PerformanceBonuses = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="space-y-1 min-w-[150px]">
-                  <Label className="text-xs text-muted-foreground">{ar ? 'البنك' : 'Bank'}</Label>
-                  <Select value={filterBank} onValueChange={setFilterBank}>
-                    <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">{ar ? 'الكل' : 'All'}</SelectItem>
-                      {banks.map(b => <SelectItem key={b} value={b}>{b}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                </div>
                 {hasActiveFilters && (
                   <Button variant="ghost" size="sm" onClick={clearFilters} className="h-9 gap-1 text-destructive">
                     <X className="w-3.5 h-3.5" />{ar ? 'مسح' : 'Clear'}
@@ -924,8 +924,9 @@ export const PerformanceBonuses = () => {
             )}
           </div>
         </CardHeader>
-        <CardContent>
-          {loading ? (
+        <CardContent className="space-y-4">
+          <BonusTransferPanel transfer={transfers} fileName={`perf_bonus_${quarter}_${year}`} />
+          {transfers.tab === 'totals' ? null : loading ? (
             <div className="flex justify-center py-10"><Loader2 className="w-6 h-6 animate-spin text-muted-foreground" /></div>
           ) : rows.length === 0 ? (
             <div className="text-center py-10 text-muted-foreground">{ar ? 'لا توجد تقييمات مع نسبة مكافأة لهذه الفترة' : 'No reviews with bonus percentage for this period'}</div>
