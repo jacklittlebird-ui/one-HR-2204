@@ -438,11 +438,14 @@ export async function exportSecurityAirportsIssueLetter(
   purpose = 'إنهاء إجراءات الركاب',
   airports = 'عموم المطارات',
   fileName = `خطاب_استخراج_تصاريح_المطارات_${year}.docx`,
+  threeMonths = false,
 ) {
   const res = await fetch(AIRPORTS_ISSUE_TEMPLATE_URL);
   if (!res.ok) throw new Error('template not found');
   const zip = await JSZip.loadAsync(await res.arrayBuffer());
   let xml = await zip.file('word/document.xml')!.async('string');
+
+  if (threeMonths) xml = xml.replace('تصريح سنوي مستديم لعام', 'تصريح لمدة 3 شهور لعام');
 
   xml = xml
     .replace('(يتم كتابة التاريخ)', esc(dateText))

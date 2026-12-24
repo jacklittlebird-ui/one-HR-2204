@@ -309,6 +309,13 @@
       "when": 1798102289279,
       "tag": "0043_allow_ports_security_three_month_issue",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1798103211706,
+      "tag": "0044_allow_security_airports_three_month_issue",
+      "breakpoints": true
     }
   ]
 }

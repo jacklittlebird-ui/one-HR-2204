@@ -24,8 +24,10 @@ import { isPermitEmployeeEligible } from '@/lib/permitEmployeeEligibility';
 import { TemporaryPermitForms } from '@/components/permits/TemporaryPermitForms';
 import { DataUpdateOverprintForm } from '@/components/permits/DataUpdateOverprintForm';
 
+import { linkedPermitLists } from '@/lib/permitLinkedLists';
+
 type ListKey =
-  | 'security_airports_issue' | 'security_airports_renew'
+  | 'security_airports_issue' | 'security_airports_renew' | 'security_airports_issue_3months'
   | 'security_cairo_issue' | 'security_cairo_renew'
   | 'ports_security_issue' | 'ports_security_renew' | 'ports_security_issue_3months'
   | 'port_authority_issue' | 'port_authority_renew' | 'port_authority_monthly';
@@ -76,7 +78,7 @@ const RENEWAL_LISTS: ListKey[] = ['port_authority_renew', 'port_authority_monthl
 // قوائم أمن المواني ومطارات قطاع الأمن (بيانات تفصيلية مختلفة)
 const AIRPORT_LISTS: ListKey[] = [
   'ports_security_issue', 'ports_security_renew', 'ports_security_issue_3months',
-  'security_airports_issue', 'security_airports_renew',
+  'security_airports_issue', 'security_airports_renew', 'security_airports_issue_3months',
 ];
 const AIRPORT_RENEWAL_LISTS: ListKey[] = ['ports_security_renew', 'security_airports_renew'];
 const PERMIT_PURPOSE = 'إنهاء إجراءات الركاب';
@@ -91,22 +93,14 @@ const religionAr = (v?: string | null) => {
 const VISIT_AREA = 'صالة - مهبط مباني 1،2،3 وترانزيت وبضائع';
 
 // قوائم مرتبطة: الإضافة أو الحذف في إحداها ينعكس على الأخرى
-const LINKED_LISTS: Partial<Record<ListKey, ListKey>> = {
-  security_airports_renew: 'ports_security_renew',
-  ports_security_renew: 'security_airports_renew',
-  security_airports_issue: 'ports_security_issue',
-  ports_security_issue: 'security_airports_issue',
-  security_cairo_renew: 'port_authority_renew',
-  port_authority_renew: 'security_cairo_renew',
-  security_cairo_issue: 'port_authority_issue',
-  port_authority_issue: 'security_cairo_issue',
-};
+const LINKED_LISTS: Partial<Record<ListKey, ListKey>> = linkedPermitLists;
 
 const SECTIONS: { key: string; ar: string; en: string; icon: React.ElementType; lists: { key: ListKey; ar: string; en: string }[] }[] = [
   {
     key: 'security', ar: 'قطاع الأمن', en: 'Security Sector', icon: ShieldCheck,
     lists: [
       { key: 'security_airports_issue', ar: 'مطارات - استخراج', en: 'Airports - New' },
+      { key: 'security_airports_issue_3months', ar: 'مطارات - استخراج 3 شهور', en: 'Airports - New - 3 months' },
       { key: 'security_airports_renew', ar: 'مطارات - تجديد', en: 'Airports - Renewal' },
       { key: 'security_cairo_issue', ar: 'القاهرة - استخراج', en: 'Cairo - New' },
       { key: 'security_cairo_renew', ar: 'القاهرة - تجديد', en: 'Cairo - Renewal' },
@@ -419,7 +413,8 @@ const PermitListPanel = ({
   const canExportCairoLetter = listKey === 'security_cairo_renew';
   const canExportCairoIssueLetter = listKey === 'security_cairo_issue';
   const canExportPortIssueLetter = listKey === 'port_authority_issue';
-  const canExportAirportsIssueLetter = listKey === 'security_airports_issue';
+  const isSecurityThreeMonths = listKey === 'security_airports_issue_3months';
+  const canExportAirportsIssueLetter = listKey === 'security_airports_issue' || isSecurityThreeMonths;
   const canExportAirportsRenewalLetter = listKey === 'security_airports_renew';
   const isThreeMonths = listKey === 'ports_security_issue_3months';
   const canExportPortsSecurityIssueLetter = listKey === 'ports_security_issue' || isThreeMonths;
@@ -533,7 +528,8 @@ const PermitListPanel = ({
       };
     });
     const year = String(new Date().getFullYear() + 1);
-    await exportSecurityAirportsIssueLetter(data, year, formatDate(new Date().toISOString()), PERMIT_PURPOSE, PERMIT_AIRPORTS);
+    await exportSecurityAirportsIssueLetter(data, year, formatDate(new Date().toISOString()), PERMIT_PURPOSE, PERMIT_AIRPORTS,
+      isSecurityThreeMonths ? `خطاب_استخراج_3_شهور_تصاريح_المطارات_${year}.docx` : undefined, isSecurityThreeMonths);
     toast.success(ar ? 'تم تنزيل الخطاب' : 'Letter downloaded');
   };
 
@@ -595,7 +591,8 @@ const PermitListPanel = ({
     });
     const year = String(new Date().getFullYear() + 1);
     await exportPortsSecuritySheet(data, year,
-      isThreeMonths ? `استخراج_3_شهور_امن_مؤاني_${year}.xlsx` : `استخراج_امن_مؤاني_${year}.xlsx`, isThreeMonths);
+      isSecurityThreeMonths ? `استخراج_3_شهور_قطاع_الأمن_${year}.xlsx`
+        : isThreeMonths ? `استخراج_3_شهور_امن_مؤاني_${year}.xlsx` : `استخراج_امن_مؤاني_${year}.xlsx`, isThreeMonths || isSecurityThreeMonths);
     toast.success(ar ? 'تم تنزيل الكشف' : 'Sheet downloaded');
   };
 
@@ -691,6 +688,12 @@ const PermitListPanel = ({
             <Button variant="outline" className="gap-2" onClick={handleExportAirportsIssueLetter}>
               <FileText className="w-4 h-4" />
               {ar ? 'تصدير خطاب الاستخراج' : 'Export issuance letter'}
+            </Button>
+          )}
+          {isSecurityThreeMonths && (
+            <Button variant="outline" className="gap-2" onClick={handleExportPortsSecuritySheet}>
+              <FileSpreadsheet className="w-4 h-4" />
+              {ar ? 'تصدير كشف الاستخراج' : 'Export issuance sheet'}
             </Button>
           )}
           {canExportAirportsRenewalLetter && (
