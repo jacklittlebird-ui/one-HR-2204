@@ -1,5 +1,5 @@
 # Roadmap
-- [ ] قطاع الأمن: استخراج 3 شهور مع ربط الإضافة والحذف بأمن المواني 3 شهور والتحقق من الحفظ والتصدير.
+- [x] قطاع الأمن: استخراج 3 شهور مرتبط بأمن المواني 3 شهور؛ تحقق بحساب اختبار مؤقت من الإضافة والحذف في الاتجاهين وإعادة التحميل وتنزيل Excel وWord بمدة ثلاثة شهور. أزيلت سجلات الاختبار والصلاحية المؤقتة؛ 15 اختبارًا ناجحًا والبناء سليم والمراجعة مستقلة سليمة.
 - [x] التصاريح: استخراج 3 شهور في أمن المواني بنفس بيانات وتنسيق الاستخراج الحالي. تحقق بحساب المستخدم من حفظ قائمة مستقلة وإعادة تحميلها وتنزيل Excel وWord بمدة ثلاثة شهور، وتطابق الأعمدة مع الاستخراج الحالي، وأزيل سجل الاختبار؛ مراجعة مستقلة سليمة.
 - [x] توحيد تقسيم التحويل والتصدير في العيديات والمكافآت والدورية (تقييم) وغير الدورية: تحقق بحساب المستخدم من التبويبات الخمسة وملفات Excel لكل جهة وأعدادها ومبالغها (651/665/830/76 سجلًا)، وطباعة الإجماليات وعرض الهاتف؛ نجح 21 اختبارًا والبناء سليم. دون تعديل البيانات المحفوظة؛ معاينة PDF ورفع ملف غير دوري جديد لم يُختبرا.
 - [x] Roster mission display: M takes priority over W in the shared display helper, including summaries and exports; other code priorities and attendance/allowance calculations unchanged. All 33 roster/overnight/monthly/privacy tests passed; build OK; signed-in November Sharm roster confirmed emp0068 shows M on 25 November. Actual employee-portal session and export downloads were not exercised.
