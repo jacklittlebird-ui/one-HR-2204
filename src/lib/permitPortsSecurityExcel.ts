@@ -28,7 +28,7 @@ const hdrCell = (v: string, size = 12, align: Partial<ExcelJS.Alignment> = {}) =
   alignment: { vertical: 'middle' as const, wrapText: true, ...align },
 });
 
-export const exportPortsSecuritySheet = async (rows: PortsSecurityRow[], year: string, fileName: string) => {
+export const exportPortsSecuritySheet = async (rows: PortsSecurityRow[], year: string, fileName: string, threeMonths = false) => {
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(`استخراج ${year}`, {
     views: [{ rightToLeft: true, showGridLines: false }],
@@ -43,7 +43,9 @@ export const exportPortsSecuritySheet = async (rows: PortsSecurityRow[], year: s
   Object.assign(ws.getCell('L2'), hdrCell('صالة و مهبط'));
   Object.assign(ws.getCell('J2'), hdrCell('القطاعات المصرح بها: '));
   ws.mergeCells('D1:H1');
-  Object.assign(ws.getCell('D1'), hdrCell(`نموذج رقم (2) استخراج التصاريح المستديمة لعام ${year}`, 14, { horizontal: 'center' }));
+  Object.assign(ws.getCell('D1'), hdrCell(threeMonths
+    ? `نموذج رقم (2) استخراج تصاريح لمدة 3 شهور لعام ${year}`
+    : `نموذج رقم (2) استخراج التصاريح المستديمة لعام ${year}`, 14, { horizontal: 'center' }));
   Object.assign(ws.getCell('B1'), hdrCell('وزارة الداخلية'));
   Object.assign(ws.getCell('B2'), hdrCell('الإدارة العامة لأمن المواني'));
   Object.assign(ws.getCell('B3'), hdrCell('ادارة التصاريح'));
